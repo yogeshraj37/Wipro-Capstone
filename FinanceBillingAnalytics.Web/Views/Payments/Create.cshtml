@@ -1,0 +1,79 @@
+@model FinanceBillingAnalytics.Web.ViewModels.PaymentCreateVm
+@using FinanceBillingAnalytics.Web.Models
+@{
+    ViewData["Title"] = "Record Payment";
+    var invoice = ViewBag.Invoice as Invoice;
+}
+
+<div class="row mb-3">
+    <div class="col-md-8 mx-auto">
+        <a class="btn btn-sm btn-outline-secondary rounded-pill mb-2" asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Invoice Details
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-8 mx-auto">
+        <!-- Invoice Summary context card -->
+        @if (invoice != null)
+        {
+            <div class="glass-panel border-warning shadow-sm mb-4" style="border-left: 5px solid var(--warning) !important;">
+                <h5 class="fw-bold mb-2 text-warning-emphasis"><i class="fa-solid fa-file-invoice-dollar me-2"></i>Paying Invoice: @invoice.InvoiceNumber</h5>
+                <div class="row small text-muted">
+                    <div class="col-sm-4">
+                        <strong>Customer:</strong> @invoice.CustomerName
+                    </div>
+                    <div class="col-sm-4">
+                        <strong>Total Amount:</strong> ₹@invoice.Amount.ToString("N2")
+                    </div>
+                    <div class="col-sm-4 text-danger">
+                        <strong>Outstanding Balance:</strong> ₹@invoice.BalanceAmount.ToString("N2")
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="glass-panel shadow-sm">
+            <h3 class="fw-bold mb-1"><i class="fa-solid fa-cash-register text-success me-2"></i>Record Transaction Payment</h3>
+            <p class="text-muted border-bottom pb-3 mb-4">Post a new payment transaction entry to reduce outstanding invoice balance.</p>
+
+            <form asp-action="Create" method="post">
+                <input type="hidden" asp-for="InvoiceId" />
+                <div asp-validation-summary="All" class="text-danger mb-3 small"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-6 form-group-custom">
+                        <label asp-for="Amount"><i class="fa-solid fa-indian-rupee-sign me-1 text-muted"></i> Payment Amount</label>
+                        <input asp-for="Amount" type="number" step="0.01" max="@invoice?.BalanceAmount" class="form-control form-control-custom" placeholder="e.g. 10000" />
+                        <span asp-validation-for="Amount" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6 form-group-custom">
+                        <label asp-for="Method"><i class="fa-solid fa-wallet me-1 text-muted"></i> Payment Method</label>
+                        <select asp-for="Method" asp-items="Html.GetEnumSelectList<PaymentMethod>()" class="form-control form-control-custom"></select>
+                        <span asp-validation-for="Method" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="form-group-custom">
+                    <label asp-for="TransactionReference"><i class="fa-solid fa-key me-1 text-muted"></i> Transaction Reference ID</label>
+                    <input asp-for="TransactionReference" class="form-control form-control-custom" placeholder="Enter bank reference ID, cheque number, or payment gateway trace ID" />
+                    <span asp-validation-for="TransactionReference" class="text-danger small"></span>
+                    <small class="text-muted">Must be a unique transaction identifier to prevent duplicate payment leakage.</small>
+                </div>
+
+                <div class="form-group-custom">
+                    <label asp-for="Remarks"><i class="fa-solid fa-message me-1 text-muted"></i> Payment Remarks</label>
+                    <textarea asp-for="Remarks" rows="2" class="form-control form-control-custom" placeholder="Add optional details like bank account branch, client email confirm date, etc."></textarea>
+                    <span asp-validation-for="Remarks" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex gap-2 justify-content-end mt-4 pt-3 border-top">
+                    <a class="btn btn-premium-secondary" asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId">Cancel</a>
+                    <button class="btn btn-premium px-4 bg-success border-success"><i class="fa-solid fa-circle-check me-1"></i> Commit Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

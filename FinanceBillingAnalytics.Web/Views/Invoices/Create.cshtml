@@ -1,0 +1,72 @@
+@model FinanceBillingAnalytics.Web.Models.Invoice
+@{
+    ViewData["Title"] = "Create Invoice";
+}
+
+<div class="row mb-3">
+    <div class="col-md-8 mx-auto">
+        <a class="btn btn-sm btn-outline-secondary rounded-pill mb-2" asp-action="Index">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="glass-panel shadow-sm">
+            <h3 class="fw-bold mb-1"><i class="fa-solid fa-file-circle-plus text-primary me-2"></i>Create New Invoice</h3>
+            <p class="text-muted border-bottom pb-3 mb-4">Initialize a new billing invoice entry for the analytics ledger.</p>
+
+            <form asp-action="Create" method="post" class="needs-validation">
+                <div asp-validation-summary="All" class="text-danger mb-3 small"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-6 form-group-custom">
+                        <label asp-for="InvoiceNumber"><i class="fa-solid fa-hashtag me-1 text-muted"></i> Invoice Number</label>
+                        <input asp-for="InvoiceNumber" class="form-control form-control-custom" placeholder="e.g. INV-2026-001" />
+                        <span asp-validation-for="InvoiceNumber" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6 form-group-custom">
+                        <label asp-for="Amount"><i class="fa-solid fa-indian-rupee-sign me-1 text-muted"></i> Total Amount</label>
+                        <input asp-for="Amount" type="number" step="0.01" class="form-control form-control-custom" placeholder="e.g. 50000.00" />
+                        <span asp-validation-for="Amount" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6 form-group-custom">
+                        <label asp-for="CustomerName"><i class="fa-solid fa-user me-1 text-muted"></i> Customer Name</label>
+                        <input asp-for="CustomerName" class="form-control form-control-custom" placeholder="Customer or Company Name" />
+                        <span asp-validation-for="CustomerName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6 form-group-custom">
+                        <label asp-for="CustomerEmail"><i class="fa-solid fa-envelope me-1 text-muted"></i> Customer Email</label>
+                        <input asp-for="CustomerEmail" type="email" class="form-control form-control-custom" placeholder="billing@customer.com" />
+                        <span asp-validation-for="CustomerEmail" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6 form-group-custom">
+                        <label asp-for="DueDate"><i class="fa-solid fa-calendar-days me-1 text-muted"></i> Payment Due Date</label>
+                        <input asp-for="DueDate" type="date" class="form-control form-control-custom" value="@DateTime.UtcNow.AddDays(15).ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="DueDate" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="form-group-custom">
+                    <label asp-for="Notes"><i class="fa-solid fa-note-sticky me-1 text-muted"></i> Invoice Notes & Terms</label>
+                    <textarea asp-for="Notes" rows="3" class="form-control form-control-custom" placeholder="Add terms, bank details, or description (optional)..."></textarea>
+                    <span asp-validation-for="Notes" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex gap-2 justify-content-end mt-4 pt-3 border-top">
+                    <a class="btn btn-premium-secondary" asp-action="Index">Cancel</a>
+                    <button class="btn btn-premium px-4"><i class="fa-solid fa-save me-1"></i> Save Invoice</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

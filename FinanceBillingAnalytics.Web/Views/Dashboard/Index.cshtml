@@ -1,0 +1,265 @@
+@model List<FinanceBillingAnalytics.Web.Models.Invoice>
+@using FinanceBillingAnalytics.Web.Models
+@{
+    ViewData["Title"] = "Analytics Dashboard";
+    var leakageLogs = ViewBag.LeakageLogs as List<RevenueLeakageLog> ?? new List<RevenueLeakageLog>();
+}
+
+<div class="row mb-3">
+    <div class="col">
+        <h2 class="fw-bold mb-1"><i class="fa-solid fa-gauge-high me-2 text-primary"></i>Finance Analytics Dashboard</h2>
+        <p class="text-muted">Real-time invoicing statistics, collections tracking, and revenue leakage logging.</p>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-container">
+    <div class="kpi-card">
+        <b><i class="fa-solid fa-file-invoice me-1 text-primary"></i> Total Billed</b>
+        <h3>₹@ViewBag.TotalBilled.ToString("N2")</h3>
+    </div>
+    <div class="kpi-card kpi-collected">
+        <b><i class="fa-solid fa-circle-check me-1 text-success"></i> Collected</b>
+        <h3>₹@ViewBag.TotalCollected.ToString("N2")</h3>
+    </div>
+    <div class="kpi-card kpi-outstanding">
+        <b><i class="fa-solid fa-hourglass-half me-1 text-warning"></i> Outstanding</b>
+        <h3>₹@ViewBag.TotalOutstanding.ToString("N2")</h3>
+    </div>
+    <div class="kpi-card kpi-overdue">
+        <b><i class="fa-solid fa-circle-exclamation me-1 text-danger"></i> Overdue Count</b>
+        <h3>@ViewBag.OverdueCount</h3>
+    </div>
+</div>
+
+<!-- Two Column Main Grid -->
+<div class="grid-2">
+    <!-- Left Column: Visual Analytics & Invoice Table -->
+    <div>
+        <!-- Visual Analytics Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-7">
+                <div class="glass-panel h-100 mb-0">
+                    <h4><i class="fa-solid fa-chart-column text-primary"></i> Collections vs Billings</h4>
+                    <div style="position: relative; height:220px; width:100%">
+                        <canvas id="billingChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-5">
+                <div class="glass-panel h-100 mb-0">
+                    <h4><i class="fa-solid fa-chart-pie text-secondary"></i> Invoice Statuses</h4>
+                    <div style="position: relative; height:220px; width:100%">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoices List -->
+        <div class="glass-panel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="mb-0 border-bottom-0 pb-0"><i class="fa-solid fa-list-check text-primary"></i> Invoices</h4>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a class="btn btn-sm btn-premium rounded-pill" asp-controller="Invoices" asp-action="Create">
+                        <i class="fa-solid fa-plus me-1"></i> New Invoice
+                    </a>
+                }
+            </div>
+
+            <div class="mb-3 position-relative">
+                <span class="position-absolute top-50 start-0 translate-middle-y ps-3 text-muted">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </span>
+                <input id="invoiceSearch" class="form-control ps-5 form-control-custom" placeholder="Search invoice number, customer name, status..." />
+            </div>
+
+            <div class="table-responsive">
+                <table class="table-custom" id="invoiceTable">
+                    <thead>
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Customer</th>
+                            <th>Amount</th>
+                            <th>Balance</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold">@i.InvoiceNumber</td>
+                                <td>
+                                    <div class="fw-semibold">@i.CustomerName</div>
+                                    <div class="text-muted small">@i.CustomerEmail</div>
+                                </td>
+                                <td>₹@i.Amount.ToString("N0")</td>
+                                <td class="fw-semibold text-@(i.BalanceAmount > 0 ? "warning" : "success")">₹@i.BalanceAmount.ToString("N0")</td>
+                                <td>
+                                    <span class="badge-custom badge-@(i.Status.ToString().ToLower())">
+                                        @if (i.Status == InvoiceStatus.Paid) { <i class="fa-solid fa-circle-check"></i> }
+                                        else if (i.Status == InvoiceStatus.PartiallyPaid) { <i class="fa-solid fa-circle-half-stroke"></i> }
+                                        else if (i.Status == InvoiceStatus.Issued) { <i class="fa-solid fa-circle-info"></i> }
+                                        else if (i.Status == InvoiceStatus.Cancelled) { <i class="fa-solid fa-ban"></i> }
+                                        @i.Status.ToString()
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group">
+                                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id" title="View Details">
+                                            <i class="fa-solid fa-eye"></i>
+                                        </a>
+                                        @if (i.BalanceAmount > 0 && i.Status != InvoiceStatus.Cancelled)
+                                        {
+                                            <a class="btn btn-sm btn-outline-success" asp-controller="Payments" asp-action="Create" asp-route-invoiceId="@i.Id" title="Pay Invoice">
+                                                <i class="fa-solid fa-wallet"></i>
+                                            </a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Revenue Leakage Triggers -->
+    <div>
+        <!-- Revenue Leakage Logs (SQL Trigger Logs) -->
+        <div class="glass-panel shadow-sm">
+            <h4 class="text-danger"><i class="fa-solid fa-shield-halved text-danger"></i> Revenue Leakage Monitor</h4>
+            <p class="small text-muted mb-3">
+                Real-time tracking logged automatically by database constraints & triggers on outstanding overdue invoices.
+            </p>
+            @if (!leakageLogs.Any())
+            {
+                <div class="alert alert-success text-center py-3">
+                    <i class="fa-solid fa-circle-check fa-2x mb-2 d-block"></i>
+                    <span class="small">No active revenue leakage detected!</span>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
+                    <table class="table-custom border-0 table-sm" style="font-size: 0.85rem;">
+                        <thead>
+                            <tr class="bg-light">
+                                <th>Invoice</th>
+                                <th>Reason</th>
+                                <th>Leakage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var log in leakageLogs)
+                            {
+                                <tr>
+                                    <td class="fw-bold">ID: @log.InvoiceId</td>
+                                    <td>
+                                        <div>@log.Reason</div>
+                                        <div class="text-muted small" style="font-size: 0.75rem;">@log.CreatedAt.ToLocalTime().ToString("g")</div>
+                                    </td>
+                                    <td class="fw-bold text-danger">₹@log.LeakageAmount.ToString("N0")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Load Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Billings vs Collections Chart
+            const ctxBilling = document.getElementById('billingChart').getContext('2d');
+            new Chart(ctxBilling, {
+                type: 'bar',
+                data: {
+                    labels: ['Billings', 'Collections', 'Outstanding'],
+                    datasets: [{
+                        label: 'Financial Health (₹)',
+                        data: [@ViewBag.TotalBilled, @ViewBag.TotalCollected, @ViewBag.TotalOutstanding],
+                        backgroundColor: [
+                            'rgba(37, 99, 235, 0.7)',  // Blue
+                            'rgba(16, 185, 129, 0.7)', // Green
+                            'rgba(245, 158, 11, 0.7)'  // Amber
+                        ],
+                        borderColor: [
+                            '#2563eb',
+                            '#10b981',
+                            '#f59e0b'
+                        ],
+                        borderWidth: 1.5,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { family: 'Outfit' } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Outfit' } }
+                        }
+                    }
+                }
+            });
+
+            // Invoice Status Doughnut Chart
+            const ctxStatus = document.getElementById('statusChart').getContext('2d');
+            new Chart(ctxStatus, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Paid', 'Partial', 'Issued', 'Cancelled'],
+                    datasets: [{
+                        data: [
+                            @Model.Count(i => i.Status == InvoiceStatus.Paid),
+                            @Model.Count(i => i.Status == InvoiceStatus.PartiallyPaid),
+                            @Model.Count(i => i.Status == InvoiceStatus.Issued),
+                            @Model.Count(i => i.Status == InvoiceStatus.Cancelled)
+                        ],
+                        backgroundColor: [
+                            '#10b981', // green
+                            '#f59e0b', // amber
+                            '#2563eb', // blue
+                            '#94a3b8'  // slate
+                        ],
+                        borderWidth: 2,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                font: { family: 'Outfit', size: 11 }
+                            }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+        });
+    </script>
+}
